@@ -1,0 +1,166 @@
+{
+  "key": "shentan-hu",
+  "name": {
+    "en": "Detective Fox",
+    "zh": "神探狐"
+  },
+  "intro": {
+    "en": "A clever snow-fox detective. Sweets help him think!",
+    "zh": "聪明的雪狐小侦探，吃甜食脑子转得快！"
+  },
+  "tokenName": {
+    "en": "clue card",
+    "zh": "线索卡"
+  },
+  "visitFrequency": "daily",
+  "visitLimit": 1,
+  "lines": {
+    "order": [
+      {
+        "en": "Shh! I'm on a case. Something sweet for my brain, please!",
+        "zh": "嘘！我在查案，先来点甜的补补脑。"
+      },
+      {
+        "en": "The clues point to strawberries! A strawberry treat, please.",
+        "zh": "线索指向草莓！今天想吃草莓甜点。"
+      },
+      {
+        "en": "I've searched everywhere. Macarons are still the best!",
+        "zh": "我用放大镜找了一圈，还是马卡龙最好吃！"
+      }
+    ],
+    "served": [
+      {
+        "en": "Case closed! Here's a clue card for you.",
+        "zh": "案子破啦！送你一张线索卡。"
+      },
+      {
+        "en": "So sweet! My brain is spinning faster already!",
+        "zh": "甜甜的，我的脑子转得更快了！"
+      },
+      {
+        "en": "Thank you, my little assistant!",
+        "zh": "谢谢你，我的小助手！"
+      }
+    ],
+    "dismissed": [
+      {
+        "en": "No problem. I'll go look for clues.",
+        "zh": "没关系，我先去找找线索。"
+      },
+      {
+        "en": "I'll be back. The case isn't solved yet!",
+        "zh": "我还会再来的，案子还没破呢！"
+      }
+    ]
+  },
+  "orders": [
+    {
+      "tokenPrice": 1,
+      "items": [
+        {
+          "recipe": "donut",
+          "quantity": 1,
+          "specialIngredients": [
+            "strawberry"
+          ]
+        },
+        {
+          "recipe": "milkshake",
+          "quantity": 1,
+          "specialIngredients": [
+            "strawberry"
+          ]
+        },
+        {
+          "recipe": "pancake",
+          "quantity": 1,
+          "specialIngredients": [
+            "strawberry"
+          ]
+        }
+      ]
+    },
+    {
+      "tokenPrice": 1,
+      "items": [
+        {
+          "recipe": "milkshake",
+          "quantity": 1,
+          "specialIngredients": [
+            "strawberry"
+          ]
+        },
+        {
+          "recipe": "rainbow-macarons",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "tokenPrice": 2,
+      "items": [
+        {
+          "recipe": "cake",
+          "quantity": 1,
+          "specialIngredients": [
+            "strawberry"
+          ]
+        },
+        {
+          "recipe": "donut",
+          "quantity": 1,
+          "specialIngredients": [
+            "strawberry",
+            "sugar-sprinkles"
+          ]
+        },
+        {
+          "recipe": "pancake",
+          "quantity": 1,
+          "specialIngredients": [
+            "strawberry"
+          ]
+        },
+        {
+          "recipe": "rainbow-macarons",
+          "quantity": 1
+        }
+      ]
+    }
+  ],
+  "tokenContents": [
+    {
+      "title": "线索一",
+      "body": "猜一个字：两个月亮。"
+    },
+    {
+      "title": "线索二",
+      "body": "猜一个字：千里相逢。"
+    },
+    {
+      "title": "线索三",
+      "body": "猜一个字：一口咬掉牛尾巴。"
+    },
+    {
+      "title": "线索四",
+      "body": "猜一个字：十张口，一颗心。"
+    },
+    {
+      "title": "线索五",
+      "body": "猜一个字：大口吃小口。"
+    },
+    {
+      "title": "线索六",
+      "body": "猜一个字：一人一张口，口下长只手。"
+    },
+    {
+      "title": "线索七",
+      "body": "猜一个字：一边是红，一边是绿；一边喜风，一边喜雨。"
+    },
+    {
+      "title": "线索八",
+      "body": "猜一个字：有水能养鱼虾，有土能种庄稼，有人不是你我，有马跑遍天下。"
+    }
+  ]
+}

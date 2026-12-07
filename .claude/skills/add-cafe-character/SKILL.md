@@ -49,7 +49,9 @@ of mystery foods may rarely be fillable. Mention that when suggesting orders.
      never scolding; served lines thank the child; dismissed lines say "another time".
    - `orders`: each `{ tokenPrice: 1–50, items: [{ recipe: <slug>, quantity: 1–9 }] }`, each
      recipe once per order. Pick dishes that fit the character (Li Bai and the moon → mooncakes).
-     Calibration so far: ~1 token per dish, mixed or mystery orders a little more.
+     **Difficulty (owner, 2026-12-07; the reference is 神探狐):** tokens buy real rewards, so
+     price orders at about **1 token per 2–3 dishes** (3 dishes → 1; 2 dishes with a mystery
+     food → 1; 4 dishes with a mystery food → 2), mostly multi-dish orders. Not 1 per dish.
      **Pin a kind** with `specialIngredients` when any variant won't do (Café Rule 4): `[]` =
      plain, `["red-bean"]` = 红豆包; leave it out for any kind. Check Phase 0's recipes'
      `variant_icon_rules` / `special_ingredient_slots` for the keys. A diet (唐僧 is vegetarian)
@@ -57,8 +59,10 @@ of mystery foods may rarely be fillable. Mention that when suggesting orders.
    - `tokenContents` (optional): `{ title ≤ 60, body ≤ 600 }`. **Real, accurate text only**:
      quote poems or sayings exactly as commonly taught, and leave out anything about alcohol.
      If unsure of a text, say so rather than guess.
-   - `visitFrequency` / `visitLimit`: default `"unlimited"` / `null`; or `daily` / `weekly` /
-     `monthly` with 1–100, or `random_days` with 1–31 (Café Rule 9).
+   - `visitFrequency` / `visitLimit`: suggest `"daily"` / `1` (the owner's difficulty level);
+     otherwise `unlimited` / `null`, `daily` / `weekly` / `monthly` with 1–100, or
+     `random_days` with 1–31 (Café Rule 9). The owner tunes prod in Shop Admin; prod values
+     intentionally differ from the seed files.
    - `art` is optional; by default the paths are `/characters/<key>/<key>_{token,waiting,delighted}.png`.
 4. **Check the spec now** (it validates without writing anything you need to keep):
    `node .claude/skills/add-cafe-character/scripts/build-seed.mjs content/characters/<key>.json`
