@@ -771,6 +771,16 @@ export default function DueReviewSection({ vm }: { vm: WordsWorkspaceVM }) {
                   <button
                     type="button"
                     className="inline-flex items-center gap-1"
+                    onClick={() => toggleDueWordsSort("lastReviewedAt")}
+                  >
+                    {str.due.table.lastReviewDate}{" "}
+                    <span aria-hidden>{getDueSortIndicator("lastReviewedAt")}</span>
+                  </button>
+                </th>
+                <th className="px-3 py-2 text-left">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1"
                     onClick={() => toggleDueWordsSort("familiarity")}
                   >
                     {str.due.table.familiarity}{" "}
@@ -791,7 +801,7 @@ export default function DueReviewSection({ vm }: { vm: WordsWorkspaceVM }) {
               </tr>
             </thead>
             <tbody>
-              {sortedDueWords.map(({ word, familiarity, testCount }) => (
+              {sortedDueWords.map(({ word, familiarity, testCount, lastReviewedAt }) => (
                 <tr key={`due-${word.id}`} className="border-b align-top">
                   <td className="px-3 py-2">
                     <input
@@ -803,6 +813,9 @@ export default function DueReviewSection({ vm }: { vm: WordsWorkspaceVM }) {
                   </td>
                   <td className="px-3 py-2">{word.hanzi}</td>
                   <td className="px-3 py-2">{formatDateTime(word.nextReviewAt)}</td>
+                  <td className="px-3 py-2">
+                    {lastReviewedAt !== null ? formatDateTime(lastReviewedAt) : <span className="text-gray-400">—</span>}
+                  </td>
                   <td className="px-3 py-2">{formatProbability(familiarity)}</td>
                   <td className="px-3 py-2">{testCount}</td>
                   <td className="px-3 py-2">

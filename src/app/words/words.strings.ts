@@ -201,6 +201,7 @@ export const wordsStrings = {
       table: {
         character: "Character",
         nextReviewDate: "Next Review Date",
+        lastReviewDate: "Last Review Date",
         familiarity: "Familiarity",
         testCount: "Times Tested",
         action: "Action",
@@ -1697,6 +1698,7 @@ export const wordsStrings = {
       table: {
         character: "汉字",
         nextReviewDate: "下次复习日期",
+        lastReviewDate: "上次复习日期",
         familiarity: "熟悉度",
         testCount: "测试次数",
         action: "操作",

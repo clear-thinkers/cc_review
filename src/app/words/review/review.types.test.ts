@@ -9,8 +9,8 @@ import type {
 
 describe("Review Queue Types", () => {
   it("should allow creating DueWordsSortKey values", () => {
-    const sortKeys: DueWordsSortKey[] = ["hanzi", "nextReviewAt", "familiarity", "testCount"];
-    expect(sortKeys).toHaveLength(4);
+    const sortKeys: DueWordsSortKey[] = ["hanzi", "nextReviewAt", "lastReviewedAt", "familiarity", "testCount"];
+    expect(sortKeys).toHaveLength(5);
   });
 
   it("should allow creating SortedDueWord objects", () => {
@@ -26,6 +26,7 @@ describe("Review Queue Types", () => {
       },
       familiarity: 0.85,
       testCount: 3,
+      lastReviewedAt: null,
     };
     expect(word.word.hanzi).toBe("hao");
     expect(word.familiarity).toBe(0.85);

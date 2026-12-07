@@ -16,12 +16,14 @@ export type {
  * Used in DueReviewSection and ReviewPage
  */
 
-export type DueWordsSortKey = "hanzi" | "nextReviewAt" | "familiarity" | "testCount";
+export type DueWordsSortKey = "hanzi" | "nextReviewAt" | "lastReviewedAt" | "familiarity" | "testCount";
 
 export type SortedDueWord = {
   word: Word;
   familiarity: number;
   testCount: number;
+  // Back-derived by getLastReviewedAt(); null when the word was never reviewed (or was reset).
+  lastReviewedAt: number | null;
 };
 
 export type ReviewTestSessionRuntimeErrorCode =

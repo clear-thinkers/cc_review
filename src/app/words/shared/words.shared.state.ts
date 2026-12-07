@@ -148,6 +148,7 @@ import type {
   ReviewTestSessionTargetDraft,
   SortedDueWord,
 } from "../review/review.types";
+import { compareSortedDueWords } from "../review/dueWordsSort";
 
 type AdminBatchActionOptions = {
   scope?: AdminBatchGenerationScope;
@@ -695,37 +696,16 @@ const gradeLabels = getGradeLabels(str);
 
   const sortedDueWords = useMemo(() => {
     const now = Date.now();
-    const prepared = dueWords.map((word) => ({
+    const prepared: SortedDueWord[] = dueWords.map((word) => ({
       word,
       familiarity: getMemorizationProbability(word, now),
       testCount: getTestCount(word),
+      lastReviewedAt: getLastReviewedAt(word),
     }));
 
-    prepared.sort((left, right) => {
-      let comparison = 0;
-      switch (dueWordsSortKey) {
-        case "hanzi":
-          comparison = left.word.hanzi.localeCompare(right.word.hanzi, "zh-Hans-CN");
-          break;
-        case "nextReviewAt":
-          comparison = (left.word.nextReviewAt || 0) - (right.word.nextReviewAt || 0);
-          break;
-        case "familiarity":
-          comparison = left.familiarity - right.familiarity;
-          break;
-        case "testCount":
-          comparison = left.testCount - right.testCount;
-          break;
-        default:
-          comparison = 0;
-      }
-
-      if (comparison === 0) {
-        return left.word.createdAt - right.word.createdAt;
-      }
-
-      return dueWordsSortDirection === "asc" ? comparison : -comparison;
-    });
+    prepared.sort((left, right) =>
+      compareSortedDueWords(left, right, dueWordsSortKey, dueWordsSortDirection)
+    );
 
     return prepared;
   }, [dueWords, dueWordsSortDirection, dueWordsSortKey]);
