@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFakeAccessToken } from "./testHelpers/fakeJwt";
+import { makePagedQueryBuilder } from "./testHelpers/pagedQueryBuilder";
 
 const { getSessionMock, fromMock } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
@@ -52,9 +53,7 @@ describe("supabase-service vocab phrases", () => {
   });
 
   it("listVocabPhrases scopes the select to the current family", async () => {
-    const builder = { select: vi.fn(), eq: vi.fn() };
-    builder.select.mockReturnValue(builder);
-    builder.eq.mockResolvedValue({ data: [], error: null });
+    const builder = makePagedQueryBuilder([{ data: [], error: null }]);
     fromMock.mockReturnValue(builder);
 
     await expect(listVocabPhrases()).resolves.toEqual([]);
@@ -220,9 +219,7 @@ describe("supabase-service vocab phrases", () => {
   });
 
   it("getVocabPhraseLessonTagsForFamily scopes the query to the current family and resolves tags per phrase", async () => {
-    const builder = { select: vi.fn(), eq: vi.fn() };
-    builder.select.mockReturnValue(builder);
-    builder.eq.mockResolvedValue({
+    const builder = makePagedQueryBuilder([{
       data: [
         {
           vocab_phrase_id: "phrase-1",
@@ -246,7 +243,7 @@ describe("supabase-service vocab phrases", () => {
         },
       ],
       error: null,
-    });
+    }]);
     fromMock.mockReturnValue(builder);
 
     const map = await getVocabPhraseLessonTagsForFamily();
@@ -264,12 +261,10 @@ describe("supabase-service vocab phrases", () => {
   });
 
   it("getVocabPhraseLessonTagsForFamily skips rows with no resolved lesson tag", async () => {
-    const builder = { select: vi.fn(), eq: vi.fn() };
-    builder.select.mockReturnValue(builder);
-    builder.eq.mockResolvedValue({
+    const builder = makePagedQueryBuilder([{
       data: [{ vocab_phrase_id: "phrase-1", lesson_tags: null }],
       error: null,
-    });
+    }]);
     fromMock.mockReturnValue(builder);
 
     const map = await getVocabPhraseLessonTagsForFamily();

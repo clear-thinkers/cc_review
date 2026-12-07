@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFakeAccessToken } from "./testHelpers/fakeJwt";
+import { makePagedQueryBuilder } from "./testHelpers/pagedQueryBuilder";
 
 const { getSessionMock, fromMock, rpcMock } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
@@ -62,14 +63,7 @@ describe("supabase-service coin helpers", () => {
       coins_earned: 13,
     };
 
-    const builder = {
-      select: vi.fn(),
-      eq: vi.fn(),
-      order: vi.fn(),
-    };
-    builder.select.mockReturnValue(builder);
-    builder.eq.mockReturnValue(builder);
-    builder.order.mockResolvedValue({ data: [row], error: null });
+    const builder = makePagedQueryBuilder([{ data: [row], error: null }]);
     fromMock.mockReturnValue(builder);
 
     await expect(getAllQuizSessions("child-1")).resolves.toEqual([
@@ -128,14 +122,7 @@ describe("supabase-service coin helpers", () => {
       created_at: "2026-03-25T00:00:00.000Z",
     };
 
-    const builder = {
-      select: vi.fn(),
-      eq: vi.fn(),
-      order: vi.fn(),
-    };
-    builder.select.mockReturnValue(builder);
-    builder.eq.mockReturnValue(builder);
-    builder.order.mockResolvedValue({ data: [row], error: null });
+    const builder = makePagedQueryBuilder([{ data: [row], error: null }]);
     fromMock.mockReturnValue(builder);
 
     await expect(listShopTransactions("child-1")).resolves.toEqual([

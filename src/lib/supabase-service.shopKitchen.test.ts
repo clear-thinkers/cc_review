@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFakeAccessToken } from "./testHelpers/fakeJwt";
+import { makePagedQueryBuilder } from "./testHelpers/pagedQueryBuilder";
 
 const { getSessionMock, fromMock, rpcMock } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
@@ -44,12 +45,10 @@ describe("listShopIngredientRewards", () => {
   });
 
   it("reads shop_ingredient_rewards for the current user by default", async () => {
-    const builder = { select: vi.fn(), eq: vi.fn() };
-    builder.select.mockReturnValue(builder);
-    builder.eq.mockReturnValueOnce(builder).mockResolvedValueOnce({
+    const builder = makePagedQueryBuilder([{
       data: [{ ingredient_key: "milk" }, { ingredient_key: "milk" }],
       error: null,
-    });
+    }]);
     fromMock.mockReturnValue(builder);
 
     const result = await listShopIngredientRewards();
@@ -61,9 +60,7 @@ describe("listShopIngredientRewards", () => {
   });
 
   it("reads a target user's rewards when given", async () => {
-    const builder = { select: vi.fn(), eq: vi.fn() };
-    builder.select.mockReturnValue(builder);
-    builder.eq.mockReturnValueOnce(builder).mockResolvedValueOnce({ data: [], error: null });
+    const builder = makePagedQueryBuilder([{ data: [], error: null }]);
     fromMock.mockReturnValue(builder);
 
     await listShopIngredientRewards("child-2");
@@ -72,12 +69,10 @@ describe("listShopIngredientRewards", () => {
   });
 
   it("throws when the read errors", async () => {
-    const builder = { select: vi.fn(), eq: vi.fn() };
-    builder.select.mockReturnValue(builder);
-    builder.eq.mockReturnValueOnce(builder).mockResolvedValueOnce({
+    const builder = makePagedQueryBuilder([{
       data: null,
       error: { message: "boom" },
-    });
+    }]);
     fromMock.mockReturnValue(builder);
 
     await expect(listShopIngredientRewards()).rejects.toThrow("listShopIngredientRewards: boom");
@@ -91,12 +86,10 @@ describe("listShopIngredientConsumptions", () => {
   });
 
   it("reads shop_ingredient_consumptions for the current user", async () => {
-    const builder = { select: vi.fn(), eq: vi.fn() };
-    builder.select.mockReturnValue(builder);
-    builder.eq.mockReturnValueOnce(builder).mockResolvedValueOnce({
+    const builder = makePagedQueryBuilder([{
       data: [{ ingredient_key: "egg" }],
       error: null,
-    });
+    }]);
     fromMock.mockReturnValue(builder);
 
     const result = await listShopIngredientConsumptions();
@@ -113,10 +106,7 @@ describe("listShopCookedDishes", () => {
   });
 
   it("reads shop_cooked_dishes ordered by cooked_at ascending, mapping snake_case to camelCase", async () => {
-    const builder = { select: vi.fn(), eq: vi.fn(), order: vi.fn() };
-    builder.select.mockReturnValue(builder);
-    builder.eq.mockReturnValue(builder);
-    builder.order.mockResolvedValue({
+    const builder = makePagedQueryBuilder([{
       data: [
         {
           id: "dish-1",
@@ -128,7 +118,7 @@ describe("listShopCookedDishes", () => {
         },
       ],
       error: null,
-    });
+    }]);
     fromMock.mockReturnValue(builder);
 
     const result = await listShopCookedDishes();
@@ -148,10 +138,7 @@ describe("listShopCookedDishes", () => {
   });
 
   it("falls back to 'countertop' for an unrecognized location value", async () => {
-    const builder = { select: vi.fn(), eq: vi.fn(), order: vi.fn() };
-    builder.select.mockReturnValue(builder);
-    builder.eq.mockReturnValue(builder);
-    builder.order.mockResolvedValue({
+    const builder = makePagedQueryBuilder([{
       data: [
         {
           id: "dish-1",
@@ -162,7 +149,7 @@ describe("listShopCookedDishes", () => {
         },
       ],
       error: null,
-    });
+    }]);
     fromMock.mockReturnValue(builder);
 
     const result = await listShopCookedDishes();

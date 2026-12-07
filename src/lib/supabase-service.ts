@@ -515,17 +515,59 @@ function toShopIngredientPrice(row: SupabaseShopIngredientPriceRow): ShopIngredi
   };
 }
 
+// ─── Paged reads ────────────────────────────────────────────────────────────
+
+/**
+ * PostgREST returns at most the project's `max_rows` rows per request (1000 on
+ * dev and prod) and silently drops the rest, with no error. Must not exceed
+ * that setting: a short page is how fetchAllRows knows it has reached the end.
+ */
+export const SUPABASE_PAGE_SIZE = 1000;
+
+interface PagedQueryResult<T> {
+  data: T[] | null;
+  error: { message: string } | null;
+}
+
+/**
+ * Reads every row of a list query, one SUPABASE_PAGE_SIZE page at a time.
+ * Use it for any read whose row count grows with use (words, tags, content,
+ * ledgers): a single select would silently lose everything past row 1000
+ * (fix log 2026-12-07, lesson tags missing past row 1000).
+ *
+ * `fetchPage` must apply `.range(from, to)` to a query ordered by a unique
+ * key (end the order with `id`), so pages neither overlap nor skip rows.
+ * Returns the rows read so far plus the first error, so each caller keeps
+ * its own error handling.
+ */
+async function fetchAllRows<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<PagedQueryResult<T>>
+): Promise<{ data: T[]; error: { message: string } | null }> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += SUPABASE_PAGE_SIZE) {
+    const { data, error } = await fetchPage(from, from + SUPABASE_PAGE_SIZE - 1);
+    if (error) return { data: rows, error };
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < SUPABASE_PAGE_SIZE) return { data: rows, error: null };
+  }
+}
+
 // ─── Words ──────────────────────────────────────────────────────────────────
 
 export async function getAllWords(): Promise<Word[]> {
   const { familyId } = await getSessionMetadata();
-  const { data, error } = await supabase
-    .from("words")
-    .select("*")
-    .eq("family_id", familyId)
-    .order("created_at", { ascending: false });
+  const { data, error } = await fetchAllRows<SupabaseWordRow>((from, to) =>
+    supabase
+      .from("words")
+      .select("*")
+      .eq("family_id", familyId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   if (error) throw new Error(`getAllWords: ${error.message}`);
-  return (data as SupabaseWordRow[]).map(toWord);
+  return data.map(toWord);
 }
 
 export async function getDueWords(now = Date.now()): Promise<Word[]> {
@@ -674,12 +716,16 @@ function toVocabPhrase(row: SupabaseVocabPhraseRow): VocabPhrase {
 
 export async function listVocabPhrases(): Promise<VocabPhrase[]> {
   const { familyId } = await getSessionMetadata();
-  const { data, error } = await supabase
-    .from("vocab_phrases")
-    .select("*")
-    .eq("family_id", familyId);
+  const { data, error } = await fetchAllRows<SupabaseVocabPhraseRow>((from, to) =>
+    supabase
+      .from("vocab_phrases")
+      .select("*")
+      .eq("family_id", familyId)
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   if (error) throw new Error(`listVocabPhrases: ${error.message}`);
-  return (data as SupabaseVocabPhraseRow[]).map(toVocabPhrase);
+  return data.map(toVocabPhrase);
 }
 
 export async function getExistingVocabPhrasesByText(phrases: string[]): Promise<VocabPhrase[]> {
@@ -845,12 +891,17 @@ export async function getAllFlashcardContents(): Promise<
   FlashcardContentEntry[]
 > {
   const { familyId } = await getSessionMetadata();
-  const { data, error } = await supabase
-    .from("flashcard_contents")
-    .select("*")
-    .eq("family_id", familyId);
+  const { data, error } = await fetchAllRows<Parameters<typeof toFlashcardContentEntry>[0]>(
+    (from, to) =>
+      supabase
+        .from("flashcard_contents")
+        .select("*")
+        .eq("family_id", familyId)
+        .order("id", { ascending: true })
+        .range(from, to)
+  );
   if (error) throw new Error(`getAllFlashcardContents: ${error.message}`);
-  return (data ?? []).map(toFlashcardContentEntry);
+  return data.map(toFlashcardContentEntry);
 }
 
 export async function putFlashcardContent(
@@ -1307,21 +1358,26 @@ export async function deleteReviewSessionProgress(clientSessionKey: string): Pro
 
 export async function getAllQuizSessions(targetUserId?: string): Promise<QuizSession[]> {
   const { familyId } = await getSessionMetadata();
-  let query = supabase
-    .from("quiz_sessions")
-    .select("*")
-    .eq("family_id", familyId);
+  const { data, error } = await fetchAllRows<SupabaseQuizSessionRow>((from, to) => {
+    let query = supabase
+      .from("quiz_sessions")
+      .select("*")
+      .eq("family_id", familyId);
 
-  if (targetUserId) {
-    query = query.eq("user_id", targetUserId);
-  }
+    if (targetUserId) {
+      query = query.eq("user_id", targetUserId);
+    }
 
-  const { data, error } = await query.order("created_at", { ascending: false });
+    return query
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to);
+  });
   if (error) {
     console.error("getAllQuizSessions error:", error);
     return [];
   }
-  return (data as SupabaseQuizSessionRow[]).map(toQuizSession);
+  return data.map(toQuizSession);
 }
 
 export async function createQuizSession(session: QuizSession): Promise<void> {
@@ -1484,14 +1540,18 @@ export async function listShopRecipeUnlocks(targetUserId?: string): Promise<Shop
 export async function listShopTransactions(targetUserId?: string): Promise<ShopTransaction[]> {
   const { familyId, userId } = await getSessionMetadata();
   const transactionUserId = targetUserId ?? userId;
-  const { data, error } = await supabase
-    .from("shop_coin_transactions")
-    .select("*")
-    .eq("family_id", familyId)
-    .eq("user_id", transactionUserId)
-    .order("created_at", { ascending: false });
+  const { data, error } = await fetchAllRows<SupabaseShopTransactionRow>((from, to) =>
+    supabase
+      .from("shop_coin_transactions")
+      .select("*")
+      .eq("family_id", familyId)
+      .eq("user_id", transactionUserId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   if (error) throw new Error(`listShopTransactions: ${error.message}`);
-  return ((data ?? []) as SupabaseShopTransactionRow[]).map(toShopTransaction);
+  return data.map(toShopTransaction);
 }
 
 export async function unlockShopRecipe(recipeId: string): Promise<UnlockShopRecipeResult> {
@@ -1700,13 +1760,17 @@ export async function listShopIngredientRewards(
 ): Promise<ShopIngredientLedgerEntry[]> {
   const { familyId, userId } = await getSessionMetadata();
   const rewardUserId = targetUserId ?? userId;
-  const { data, error } = await supabase
-    .from("shop_ingredient_rewards")
-    .select("ingredient_key")
-    .eq("family_id", familyId)
-    .eq("user_id", rewardUserId);
+  const { data, error } = await fetchAllRows<SupabaseShopIngredientLedgerRow>((from, to) =>
+    supabase
+      .from("shop_ingredient_rewards")
+      .select("ingredient_key")
+      .eq("family_id", familyId)
+      .eq("user_id", rewardUserId)
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   if (error) throw new Error(`listShopIngredientRewards: ${error.message}`);
-  return ((data ?? []) as SupabaseShopIngredientLedgerRow[]).map(toShopIngredientLedgerEntry);
+  return data.map(toShopIngredientLedgerEntry);
 }
 
 /** Every ingredient unit the child has spent cooking a recipe -- one row per unit, not aggregated. */
@@ -1715,13 +1779,17 @@ export async function listShopIngredientConsumptions(
 ): Promise<ShopIngredientLedgerEntry[]> {
   const { familyId, userId } = await getSessionMetadata();
   const consumptionUserId = targetUserId ?? userId;
-  const { data, error } = await supabase
-    .from("shop_ingredient_consumptions")
-    .select("ingredient_key")
-    .eq("family_id", familyId)
-    .eq("user_id", consumptionUserId);
+  const { data, error } = await fetchAllRows<SupabaseShopIngredientLedgerRow>((from, to) =>
+    supabase
+      .from("shop_ingredient_consumptions")
+      .select("ingredient_key")
+      .eq("family_id", familyId)
+      .eq("user_id", consumptionUserId)
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   if (error) throw new Error(`listShopIngredientConsumptions: ${error.message}`);
-  return ((data ?? []) as SupabaseShopIngredientLedgerRow[]).map(toShopIngredientLedgerEntry);
+  return data.map(toShopIngredientLedgerEntry);
 }
 
 /** Every ingredient unit the child has bought via purchase_shop_ingredient -- one row per unit, not aggregated. Pair with listShopIngredientRewards and listShopIngredientConsumptions in buildShopIngredientAvailabilityMap to get spendable counts for the Kitchen cupboard. */
@@ -1730,13 +1798,17 @@ export async function listShopIngredientPurchases(
 ): Promise<ShopIngredientLedgerEntry[]> {
   const { familyId, userId } = await getSessionMetadata();
   const purchaseUserId = targetUserId ?? userId;
-  const { data, error } = await supabase
-    .from("shop_ingredient_purchases")
-    .select("ingredient_key")
-    .eq("family_id", familyId)
-    .eq("user_id", purchaseUserId);
+  const { data, error } = await fetchAllRows<SupabaseShopIngredientLedgerRow>((from, to) =>
+    supabase
+      .from("shop_ingredient_purchases")
+      .select("ingredient_key")
+      .eq("family_id", familyId)
+      .eq("user_id", purchaseUserId)
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   if (error) throw new Error(`listShopIngredientPurchases: ${error.message}`);
-  return ((data ?? []) as SupabaseShopIngredientLedgerRow[]).map(toShopIngredientLedgerEntry);
+  return data.map(toShopIngredientLedgerEntry);
 }
 
 interface SupabaseShopCookedDishRow {
@@ -1763,14 +1835,18 @@ function toShopCookedDish(row: SupabaseShopCookedDishRow): ShopCookedDish {
 export async function listShopCookedDishes(targetUserId?: string): Promise<ShopCookedDish[]> {
   const { familyId, userId } = await getSessionMetadata();
   const dishUserId = targetUserId ?? userId;
-  const { data, error } = await supabase
-    .from("shop_cooked_dishes")
-    .select("*")
-    .eq("family_id", familyId)
-    .eq("user_id", dishUserId)
-    .order("cooked_at", { ascending: true });
+  const { data, error } = await fetchAllRows<SupabaseShopCookedDishRow>((from, to) =>
+    supabase
+      .from("shop_cooked_dishes")
+      .select("*")
+      .eq("family_id", familyId)
+      .eq("user_id", dishUserId)
+      .order("cooked_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   if (error) throw new Error(`listShopCookedDishes: ${error.message}`);
-  return ((data ?? []) as SupabaseShopCookedDishRow[]).map(toShopCookedDish);
+  return data.map(toShopCookedDish);
 }
 
 /** Spends a recipe's required ingredients (base, plus any selected special ingredients) and inserts one shop_cooked_dishes row (lands on the countertop). All validation (unlock, cook_method, countertop capacity, ingredient availability) happens server-side in cook_shop_recipe. Selected special ingredients not among this recipe's own special_ingredient_slots are silently ignored server-side, not rejected. */
@@ -2857,19 +2933,25 @@ export async function clearWordLessonTags(wordIds: string[]): Promise<void> {
 export async function getWordLessonTagsForFamily(): Promise<WordLessonTagsMap> {
   const { familyId } = await getSessionMetadata();
 
-  const { data, error } = await supabase
-    .from("word_lesson_tags")
-    .select(
-      `word_id,
-       lesson_tags ( id, textbook_id, slot_1_value, slot_2_value, slot_3_value, family_id, created_at,
-         textbooks ( id, name, is_shared, family_id, created_by, created_at )
-       )`
-    )
-    .eq("family_id", familyId);
+  // Paged: a family's tag rows pass 1000 long before its words do, and an
+  // unpaged read silently dropped the newest tags (fix log 2026-12-07).
+  const { data, error } = await fetchAllRows<unknown>((from, to) =>
+    supabase
+      .from("word_lesson_tags")
+      .select(
+        `word_id,
+         lesson_tags ( id, textbook_id, slot_1_value, slot_2_value, slot_3_value, family_id, created_at,
+           textbooks ( id, name, is_shared, family_id, created_by, created_at )
+         )`
+      )
+      .eq("family_id", familyId)
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   if (error) throw new Error(`getWordLessonTagsForFamily: ${error.message}`);
 
   const map: WordLessonTagsMap = new Map();
-  for (const row of (data ?? []) as unknown as Array<{
+  for (const row of data as Array<{
     word_id: string;
     lesson_tags: (SupabaseLessonTagRow & { textbooks: SupabaseTextbookRow }) | null;
   }>) {
@@ -2899,19 +2981,23 @@ export async function getWordLessonTagsForFamily(): Promise<WordLessonTagsMap> {
 export async function getVocabPhraseLessonTagsForFamily(): Promise<VocabPhraseLessonTagsMap> {
   const { familyId } = await getSessionMetadata();
 
-  const { data, error } = await supabase
-    .from("vocab_phrase_lesson_tags")
-    .select(
-      `vocab_phrase_id,
-       lesson_tags ( id, textbook_id, slot_1_value, slot_2_value, slot_3_value, family_id, created_at,
-         textbooks ( id, name, is_shared, family_id, created_by, created_at )
-       )`
-    )
-    .eq("family_id", familyId);
+  const { data, error } = await fetchAllRows<unknown>((from, to) =>
+    supabase
+      .from("vocab_phrase_lesson_tags")
+      .select(
+        `vocab_phrase_id,
+         lesson_tags ( id, textbook_id, slot_1_value, slot_2_value, slot_3_value, family_id, created_at,
+           textbooks ( id, name, is_shared, family_id, created_by, created_at )
+         )`
+      )
+      .eq("family_id", familyId)
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   if (error) throw new Error(`getVocabPhraseLessonTagsForFamily: ${error.message}`);
 
   const map: VocabPhraseLessonTagsMap = new Map();
-  for (const row of (data ?? []) as unknown as Array<{
+  for (const row of data as Array<{
     vocab_phrase_id: string;
     lesson_tags: (SupabaseLessonTagRow & { textbooks: SupabaseTextbookRow }) | null;
   }>) {
